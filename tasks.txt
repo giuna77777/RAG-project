@@ -1,0 +1,20 @@
+Task 1 — Prove the thing actually works (QA mindset)
+Write a tests/ folder with pytest tests for text_utils.py and vector_store.py — no API key or network calls required (use the fake-vector trick I used earlier, and plain strings for chunking). At minimum: test that chunk overlap is correct, that an empty file raises an error, that FAISS search ranks a closer vector above a farther one. Why this matters: the posting explicitly calls out "good engineering practices around testing" — most take-home RAG projects have zero tests, and that's exactly what separates a tutorial follower from an engineer.
+
+Task 2 — Swap the vector store for something closer to production
+Right now vector_store.py uses IndexFlatIP — exact, in-memory, single-process. Add a second implementation backed by Weaviate or Pinecone (the posting names both by name) behind the same interface (add() / search()), selectable via a config flag, so rag_service.py doesn't need to know which backend it's talking to. This is a real skill test: can you design an abstraction, not just call an SDK.
+
+Task 3 — Add observability
+Right now if a request fails or is slow, you only have scattered logger.exception() calls. Add structured logging (timing for embed step, retrieval step, generation step, per request) and a /metrics-style endpoint or simple request log you could hook into something like Prometheus later. The posting says "observability and CI/CD for AI components" — this is the "AI components" half of that.
+
+Task 4 — Introduce MLflow
+Log each /ask call's prompt, retrieved chunks, model used, and response as an MLflow run (local tracking server is fine for now). This directly hits "manage model experimentation, versioning, and deployment" from the posting — and it's a tool you've never touched, which is the point.
+
+Task 5 — Prompt management, properly
+Right now SYSTEM_PROMPT is a hardcoded string in rag_service.py. Externalize it — versioned prompt templates in a separate file or directory, loadable by name/version, so you could A/B test two system prompts without redeploying code. This is what "prompt management" in their responsibilities list actually means in practice.
+
+Task 6 — Containerize properly for a real deploy
+You have a Dockerfile already — extend it into a docker-compose.yml that also runs the vector DB from Task 2 as a service, with proper environment variable wiring and a healthcheck. Posting's "nice to have": Docker and Kubernetes — compose is the realistic stepping stone before K8s.
+
+Task 7 — Write the thing up like you'd present it to a team
+A short ARCHITECTURE.md: diagram or prose description of the data flow, the tradeoffs you made (why FlatIP vs. an ANN index, why character chunking vs. token chunking, why this prompt structure prevents hallucination), and what you'd change at 10x scale. This is the "contribute to architectural decisions, product discussions" line — and it's also genuinely the best interview prep you can do, because this is what they'll ask you about.

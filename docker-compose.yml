@@ -1,0 +1,29 @@
+# docker-compose.yml describes one or more containers ("services") that run
+# together. We only need one service here: our own RAG app. FAISS runs
+# embedded inside this same process (not a separate container), and Pinecone
+# is a cloud service we just talk to over the internet — neither needs its
+# own container entry here.
+
+services:
+  rag-app:                        # the name of this service (you choose it)
+    build: .                      # build the image from the Dockerfile in this same folder (".")
+    ports:
+      - "8000:8000"                # map port 8000 on your machine -> port 8000 inside the container
+                                    # (left side = host, right side = container)
+    env_file:
+      - .env                       # load all real settings (API keys, backend choice, etc.)
+                                    # from your local .env file, instead of hardcoding them here
+    volumes:
+      - ./storage:/code/storage    # persist the storage/ folder: maps your local ./storage
+                                    # to /code/storage inside the container (matches the
+                                    # WORKDIR /code set in your Dockerfile), so your FAISS
+                                    # index survives container restarts instead of being
+                                    # wiped every time the container is recreated
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+                                    # Docker runs this command periodically INSIDE the container;
+                                    # if it fails (non-zero exit code), Docker marks the
+                                    # container "unhealthy" — useful for monitoring/orchestration
+      interval: 30s                 # check every 30 seconds
+      timeout: 5s                   # give up waiting on one check after 5 seconds
+      retries: 3                    # mark unhealthy only after 3 consecutive failures
